@@ -93,12 +93,17 @@ resource "google_artifact_registry_repository" "app_images" {
   ])
   format = "DOCKER"
 
-  # 1. DELETE Policy: Target ALL images older than 1 day
+  # 1. DELETE Policy: target only UNTAGGED images older than 1
+  # day (attestation manifests, de-tagged leftovers). ANY once
+  # deleted the tagged `latest` image out from under the
+  # all-jobs Cloud Run job ("Image not found" every night) —
+  # tag pruning belongs to cleanup-artifacts.yml, which knows
+  # which moving tags must stay alive.
   cleanup_policies {
     id     = "delete-old-versions"
     action = "DELETE"
     condition {
-      tag_state  = "ANY"
+      tag_state  = "UNTAGGED"
       older_than = "86400s" # 24 Hours
     }
   }
